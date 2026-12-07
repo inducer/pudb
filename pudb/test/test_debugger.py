@@ -156,3 +156,31 @@ def test_get_shortened_stack_trims_above_bottom_frame_with_tb(
         assert index == 0
     finally:
         dbg.close()
+
+
+@pytest.mark.parametrize("attr", ["last_exc", "last_value"])
+def test_pm_uses_last_unhandled_exception(
+    monkeypatch: pytest.MonkeyPatch, attr: str
+) -> None:
+    # Inside sys.excepthook, sys.exc_info() is empty and the exception is
+    # only available through sys.last_exc (3.12+) or sys.last_value.
+    import pudb  # ruff:ignore[debugger]
+
+    try:
+        raise ValueError("boom")
+    except ValueError as e:
+        exc = e
+
+    monkeypatch.delattr(sys, "last_exc", raising=False)
+    monkeypatch.delattr(sys, "last_value", raising=False)
+    monkeypatch.setattr(sys, attr, exc, raising=False)
+    calls: list[tuple[object, ...]] = []
+
+    def fake_post_mortem(*args: object) -> None:
+        calls.append(args)
+
+    monkeypatch.setattr(pudb, "post_mortem", fake_post_mortem)
+
+    pudb.pm()
+
+    assert calls == [(exc.__traceback__, ValueError, exc)]

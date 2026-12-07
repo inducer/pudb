@@ -375,12 +375,19 @@ def post_mortem(
 
 def pm():
     import sys
-    exc_type, _exc_val, _tb = sys.exc_info()
+    exc_type, exc_val, tb = sys.exc_info()
 
-    if exc_type is None:
-        # No exception on record. Do nothing.
-        return
-    post_mortem()
+    if exc_val is None:
+        # Not inside an except block (e.g. in sys.excepthook or at the
+        # interactive prompt): use the last unhandled exception, like pdb.pm().
+        last: BaseException | None = (
+            getattr(sys, "last_exc", None) or getattr(sys, "last_value", None))
+        if last is None:
+            # No exception on record. Do nothing.
+            return
+        exc_type, exc_val, tb = type(last), last, last.__traceback__
+
+    post_mortem(tb, exc_type, exc_val)
 
 
 if __name__ == "__main__":
