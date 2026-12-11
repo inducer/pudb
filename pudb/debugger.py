@@ -2331,7 +2331,7 @@ Error with jump. Note that jumping only works on the topmost stack frame.
             def __init__(self, idx):
                 self.idx = idx
 
-            def __call__(subself, w, size, key):  # ruff:ignore[invalid-first-argument-name-for-method] # pylint: disable=no-self-argument
+            def __call__(subself, w, size, key):  # ruff:ignore[instance-method-receiver-not-named-self] # pylint: disable=no-self-argument
                 focus_widget_in_container(self.columns, self.rhs_col_sigwrap)
                 self.rhs_col.focus_position = subself.idx
 
