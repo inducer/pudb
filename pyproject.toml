@@ -98,12 +98,12 @@ extend-ignore = [
     "multiple-spaces-after-comma",
     "tab-after-comma",
     "module-import-not-at-top-of-file",
-    "error-suffix-on-exception-name",
+    "exception-class-without-error-suffix",
 
     # Agree in principle, but this is a bigger change...
     "non-empty-init-module",
 
-    "blind-except",
+    "catch-exception-or-base-exception",
     "try-consider-else",
 ]
 [tool.ruff.lint.flake8-quotes]
@@ -122,9 +122,9 @@ required-imports = ["from __future__ import annotations"]
 [tool.ruff.lint.per-file-ignores]
 "pudb/themes/*.py" = ["missing-required-import"]
 "debug_me.py" = ["missing-required-import", "debugger"]
-"doc/conf.py" = ["missing-required-import", "exec-builtin"]
+"doc/conf.py" = ["missing-required-import", "exec"]
 "examples/*.py" = ["missing-required-import"]
-"pudb/test/*.py" = ["missing-required-import", "exec-builtin"]
+"pudb/test/*.py" = ["missing-required-import", "exec"]
 "manual-tests/*.py" = ["missing-required-import"]
 
 [tool.pytest.ini_options]
