@@ -202,7 +202,7 @@ def save_config(conf_dict: ConfDict):
         save_path = get_save_config_path()
         if not save_path:
             return
-        with open(join(save_path, CONF_FILE_NAME), "w") as outf:
+        with open(join(save_path, CONF_FILE_NAME), "w", encoding="utf-8") as outf:
             cparser.write(outf)
     except Exception:
         settings_log.exception("Failed to save config")
@@ -658,7 +658,7 @@ def load_breakpoints():
     lines: list[str] = []
     for fname in file_names:
         try:
-            with open(fname) as rc_file:
+            with open(fname, encoding="utf-8") as rc_file:
                 lines.extend([line.strip() for line in rc_file])
         except OSError:
             pass
@@ -674,7 +674,7 @@ def save_breakpoints(bp_list: Sequence[Breakpoint]):
     if not save_path:
         return
 
-    with open(save_path, "w") as histfile:
+    with open(save_path, "w", encoding="utf-8") as histfile:
         for bp_file, bp_line, bp_cond in {
                     (bp.file, bp.line, bp.cond)
                     for bp in bp_list}:

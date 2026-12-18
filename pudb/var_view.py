@@ -537,7 +537,7 @@ def get_stringifier(iinfo: InspectInfo) -> Callable[[object], str]:
             if not custom_stringifier_dict:  # Only execfile once
                 from os.path import expanduser, expandvars
                 custom_stringifier_fname = expanduser(expandvars(iinfo.display_type))
-                with open(custom_stringifier_fname) as inf:
+                with open(custom_stringifier_fname, encoding="utf-8") as inf:
                     exec(compile(inf.read(), custom_stringifier_fname, "exec"),
                             custom_stringifier_dict,
                             custom_stringifier_dict)

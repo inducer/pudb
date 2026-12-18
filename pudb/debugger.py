@@ -1136,7 +1136,7 @@ class DebuggerUI(FrameVarInfoKeeper):
             dq = partial(deque, maxlen=5000)
             try:
                 # Load global history if present
-                with open(path) as histfile:
+                with open(path, encoding="utf-8") as histfile:
                     return dq(histfile.read().splitlines())
             except FileNotFoundError:
                 return dq()
@@ -2293,7 +2293,8 @@ Error with jump. Note that jumping only works on the topmost stack frame.
                         if not shell.custom_shell_dict:  # Only execfile once
                             from os.path import expanduser, expandvars
                             cshell_fname = expanduser(expandvars(CONFIG["shell"]))
-                            with open(cshell_fname) as inf:
+                            # Let compile detect the Python source encoding.
+                            with open(cshell_fname, "rb") as inf:
                                 exec(compile(inf.read(), cshell_fname, "exec"),
                                         shell.custom_shell_dict,
                                         shell.custom_shell_dict)
@@ -2336,7 +2337,7 @@ Error with jump. Note that jumping only works on the topmost stack frame.
                 self.rhs_col.focus_position = subself.idx
 
         def quit(w, size, key):
-            with open(self.cmdline_history_path, "w") as history:
+            with open(self.cmdline_history_path, "w", encoding="utf-8") as history:
                 history.write("\n".join(self.cmdline_history))
             self.debugger.set_quit()
             end()
@@ -2670,7 +2671,7 @@ Error with jump. Note that jumping only works on the topmost stack frame.
                 if not exists(fname)
             )
 
-            with open(filename, "w") as outf:
+            with open(filename, "w", encoding="utf-8") as outf:
                 outf.write(error_info)
 
             self.message(f"Traceback saved as {filename}.", title="Success")

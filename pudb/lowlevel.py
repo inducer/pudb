@@ -51,7 +51,7 @@ def getlogfile():
 
 def setlogfile(destfile: str):
     logfile[0] = destfile
-    with open(destfile, "a") as openfile:
+    with open(destfile, "a", encoding="utf-8") as openfile:
         openfile.write(
             f"\n*** Pudb session error log started at {datetime.now()} ***\n")
 
@@ -72,7 +72,7 @@ class TerminalOrStreamHandler(logging.StreamHandler):
         try:
             if logfile is not None:
                 message = self.format(record)
-                with open(logfile, "a") as openfile:
+                with open(logfile, "a", encoding="utf-8") as openfile:
                     openfile.write(f"\n{message}\n")
             elif _have_debugger():
                 dbg = _get_debugger()
