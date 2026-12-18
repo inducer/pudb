@@ -87,7 +87,10 @@ def _tty_override():
 def _open_tty(tty_path: str):
     import io
     import os
-    tty_file = io.TextIOWrapper(open(tty_path, "r+b", buffering=0))  # ruff:ignore[open-file-without-context-manager]
+    # Keep Python's default terminal encoding, including its UTF-8 mode.
+    tty_file = io.TextIOWrapper(  # ruff:ignore[unspecified-encoding]
+        open(tty_path, "r+b", buffering=0),  # ruff:ignore[open-file-without-context-manager]
+    )
     term_size = os.get_terminal_size(tty_file.fileno())
 
     return tty_file, term_size

@@ -29,8 +29,9 @@ def set_trace(paused=True, frame=None, term_size=None):
             except Exception:
                 term_size = (80, 24)
 
+    # Keep Python's default terminal encoding, including its UTF-8 mode.
     Debugger(
-        stdin=open("/dev/stdin"),  # ruff:ignore[open-file-without-context-manager]
-        stdout=open("/dev/stdout", "w"),  # ruff:ignore[open-file-without-context-manager]
+        stdin=open("/dev/stdin"),  # ruff:ignore[open-file-without-context-manager, unspecified-encoding]
+        stdout=open("/dev/stdout", "w"),  # ruff:ignore[open-file-without-context-manager, unspecified-encoding]
         term_size=term_size,
     ).set_trace(frame, paused=paused)
