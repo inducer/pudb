@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import bdb
+import gc
 import sys
 from io import StringIO
 from typing import TYPE_CHECKING
@@ -184,3 +185,45 @@ def test_pm_uses_last_unhandled_exception(
     pudb.pm()
 
     assert calls == [(exc.__traceback__, ValueError, exc)]
+
+
+def _collect_unraisables(
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[sys.UnraisableHookArgs]:
+    unraisables: list[sys.UnraisableHookArgs] = []
+    monkeypatch.setattr(sys, "unraisablehook", unraisables.append)
+    return unraisables
+
+
+def test_failed_second_debugger_does_not_disturb_live_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: object
+) -> None:
+    unraisables = _collect_unraisables(monkeypatch)
+    dbg = _make_debugger(monkeypatch, tmp_path)
+
+    with pytest.raises(ValueError, match="already exists"):
+        Debugger(stdin=StringIO(), stdout=StringIO(), term_size=(80, 24))
+    gc.collect()
+
+    assert Debugger._current_debugger == [dbg]
+    assert not unraisables
+
+
+def test_close_after_failed_init_does_not_raise(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: object
+) -> None:
+    unraisables = _collect_unraisables(monkeypatch)
+    monkeypatch.setattr("pudb.debugger.get_save_config_path", lambda: str(tmp_path))
+    monkeypatch.setattr(Debugger, "_current_debugger", [])
+
+    def failing_ui(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("UI creation failed")
+
+    monkeypatch.setattr("pudb.debugger.DebuggerUI", failing_ui)
+
+    with pytest.raises(RuntimeError, match="UI creation failed"):
+        Debugger(stdin=StringIO(), stdout=StringIO(), term_size=(80, 24))
+    gc.collect()
+
+    assert Debugger._current_debugger == []
+    assert not unraisables

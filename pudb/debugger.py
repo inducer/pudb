@@ -356,7 +356,7 @@ class Debugger(bdb.Bdb):
 
     steal_output: bool
     _continue_at_start__setting: bool
-    _tty_file: TextIO | None
+    _tty_file: TextIO | None = None
 
     curindex: int  # pyright: ignore[reportUninitializedInstanceVariable]
 
@@ -406,9 +406,8 @@ class Debugger(bdb.Bdb):
         # collector *might* call it (via __del__), so it should tolerate being called
         # twice.
 
-        if self._current_debugger:
-            assert self._current_debugger == [self]
-            self._current_debugger.pop()
+        if self in self._current_debugger:
+            self._current_debugger.remove(self)
         if self._tty_file:
             self._tty_file.close()
             self._tty_file = None
