@@ -345,6 +345,7 @@ def pick_module(ui: DebuggerUI, w: urwid.Widget, _size: UrwidSize, _key: str):
 
 class Debugger(bdb.Bdb):
     _current_debugger: ClassVar[list[Debugger]] = []
+    is_remote: ClassVar[bool] = False
     ui: DebuggerUI
 
     # FIXME: Explain the distinction between these two
@@ -2224,6 +2225,11 @@ Error with jump. Note that jumping only works on the topmost stack frame.
         # {{{ top-level listeners
 
         def show_output(w, size, key):
+            if self.debugger.is_remote:
+                self.message("The output screen is not available "
+                             "when debugging remotely.")
+                return
+
             with StoppedScreen(self.screen) as s:
                 s.press_key_to_return()
 
