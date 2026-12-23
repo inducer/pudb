@@ -14,7 +14,7 @@ copyright = "2017-21, Andreas Kloeckner and contributors"
 author = "Andreas Kloeckner and contributors"
 
 ver_dic = {}
-with open("../pudb/__init__.py") as ver_file:
+with open("../pudb/__init__.py", encoding="utf-8") as ver_file:
     ver_src = ver_file.read()
 exec(compile(ver_src, "../pudb/__init__.py", "exec"), ver_dic)
 version = ver_dic["VERSION"]
