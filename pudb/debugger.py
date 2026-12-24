@@ -1745,13 +1745,19 @@ class DebuggerUI(FrameVarInfoKeeper):
                 self.message("Post-mortem mode: Can't modify state.")
                 return
 
-            assert self.source_code_provider is not None
+            provider = self.source_code_provider
+            assert provider is not None
             frame = self.debugger.curframe
             lineno = self.source.focus + 1
 
+            # Direct sources have no file name, but always show the current frame.
+            shows_frame = (
+                isinstance(provider, DirectSourceCodeProvider)
+                or provider.get_source_identifier()
+                    == self.debugger.canonic(frame.f_code.co_filename))
+
             # set_until only runs forward, and only stops in this frame's code.
-            if (self.source_code_provider.get_source_identifier()
-                        != self.debugger.canonic(frame.f_code.co_filename)
+            if (not shows_frame
                     or lineno <= frame.f_lineno
                     or lineno not in (
                         line for _, _, line in frame.f_code.co_lines())):
