@@ -4,6 +4,7 @@ import bdb
 import gc
 import sys
 from io import StringIO
+from types import ModuleType
 from typing import TYPE_CHECKING
 
 import pytest
@@ -12,6 +13,7 @@ from pudb.debugger import Debugger
 
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from types import FrameType
 
     from pudb.debugger import OptExcInfo
@@ -227,3 +229,33 @@ def test_close_after_failed_init_does_not_raise(
 
     assert Debugger._current_debugger == []
     assert not unraisables
+
+
+@pytest.mark.parametrize(("script_name", "source"), [
+    ("latin1.py", b"# -*- coding: latin-1 -*-\nname = 'Jos\xe9'\n"),
+    ("bom.py", b"\xef\xbb\xbfname = 'Jos\xc3\xa9'\n"),
+    ('quote".py', b"name = 'Jos\xc3\xa9'\n"),
+])
+def test_runscript_reads_source_like_python(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    script_name: str,
+    source: bytes,
+) -> None:
+    script = tmp_path / script_name
+    script.write_bytes(source)
+
+    # _runscript clears __main__ and installs a signal handler
+    main = ModuleType("__main__")
+    monkeypatch.setitem(sys.modules, "__main__", main)
+    monkeypatch.setattr("pudb.set_interrupt_handler", lambda: None)
+
+    dbg = _make_debugger(monkeypatch, tmp_path)
+    dbg._continue_at_start = True  # pyright: ignore[reportPrivateUsage]
+    try:
+        dbg._runscript(str(script))  # pyright: ignore[reportPrivateUsage, reportUnknownMemberType]
+    finally:
+        sys.settrace(None)
+        dbg.close()
+
+    assert main.__dict__["name"] == "Jos\xe9"
