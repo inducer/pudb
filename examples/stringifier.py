@@ -59,9 +59,10 @@ def run_with_timeout(code, time, globals=None):
     # Set the signal handler and a ``time``-second alarm
     signal.signal(signal.SIGALRM, lambda s, f: timeout(s, f, time))
     signal.setitimer(signal.ITIMER_REAL, time)
-    r = eval(code, globals)
-    signal.alarm(0)          # Disable the alarm
-    return r
+    try:
+        return eval(code, globals)
+    finally:
+        signal.alarm(0)      # Disable the alarm, also if ``code`` raises
 
 
 def pudb_stringifier(obj: object):
