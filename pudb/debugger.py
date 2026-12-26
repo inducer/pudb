@@ -720,7 +720,9 @@ class Debugger(bdb.Bdb):
         # user_call for details).
         self._wait_for_mainpyfile = True
         self.mainpyfile = self.canonic(filename)
-        statement = f'exec(compile(open("{filename}").read(), "{filename}", "exec"))'
+        # Compile bytes, so that Python honors a coding cookie or a BOM.
+        statement = (f"exec(compile(open({filename!r}, 'rb').read(), "
+                     f"{filename!r}, 'exec'))")
 
         # Set up an interrupt handler
         from pudb import set_interrupt_handler
