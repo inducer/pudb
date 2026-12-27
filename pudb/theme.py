@@ -262,7 +262,9 @@ def set_style(palette_dict: dict, style_name: str,
 
 # {{{ get palette
 
-def get_palette(may_use_fancy_formats: bool, theme: str = "classic") -> list:
+def get_palette(may_use_fancy_formats: bool, theme: str = "classic") -> list[
+    tuple[str, str, str, str | None, str | None, str | None]
+] | None:
     """
     Load the requested theme and return a list containing all palette entries
     needed to highlight the debugger UI, including syntax highlighting.
