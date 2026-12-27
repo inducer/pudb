@@ -10,8 +10,8 @@ on:
         - cron:  '17 3 * * 0'
 
 concurrency:
-    group: ${{ github.head_ref || github.ref_name }}
-    cancel-in-progress: true
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
     ruff:
