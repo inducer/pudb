@@ -1,8 +1,26 @@
 from io import StringIO
 from unittest.mock import Mock
 
+import pytest
+from urwid import AttrSpec
+
 from pudb.debugger import CONFIG, Debugger, DebuggerUI
 from pudb.source_view import SourceLine
+from pudb.theme import get_palette
+
+
+@pytest.mark.parametrize("theme", ["vim", "solarized"])
+def test_light_theme_backgrounds(theme: str) -> None:
+    palette = get_palette(True, theme)
+    assert palette
+    for name, _, bg, _, _, high_bg in palette:
+        low = AttrSpec("default", bg, colors=16)
+        high = AttrSpec("default", high_bg or bg, colors=256)
+        assert low.background_number < 8, name
+        assert high.background_high or high.background_number < 8, name
+        if name == "source":
+            # A terminal may assign the same color to black and bright white.
+            assert high.background_number == 231
 
 
 def test_hidden_cmdline_does_not_take_focus(monkeypatch, tmp_path):
