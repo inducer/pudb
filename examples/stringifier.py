@@ -40,6 +40,8 @@ expanded view, etc.
 import signal
 import time
 
+from typing_extensions import override
+
 
 class TimeOutError(Exception):
     pass
@@ -49,7 +51,9 @@ def timeout(_signum: int, _frame: object, time: float):
     raise TimeOutError(f"Timed out after {time} seconds")
 
 
-def run_with_timeout(code, time, globals=None):
+def run_with_timeout(
+        code: str, time: float, globals: dict[str, object] | None = None
+) -> object:
     """
     Evaluate ``code``, timing out after ``time`` seconds.
 
@@ -60,7 +64,7 @@ def run_with_timeout(code, time, globals=None):
     signal.signal(signal.SIGALRM, lambda s, f: timeout(s, f, time))
     signal.setitimer(signal.ITIMER_REAL, time)
     try:
-        return eval(code, globals)
+        return eval(code, globals)  # pyright: ignore[reportAny]
     finally:
         signal.alarm(0)      # Disable the alarm, also if ``code`` raises
 
@@ -81,11 +85,13 @@ def pudb_stringifier(obj: object):
 
 
 class FastString:
+    @override
     def __str__(self):
         return "This was fast to compute."
 
 
 class SlowString:
+    @override
     def __str__(self):
         time.sleep(10)  # Return the string value after ten seconds
         return "This was slow to compute."
