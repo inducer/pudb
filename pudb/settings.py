@@ -27,6 +27,7 @@ THE SOFTWARE.
 """
 
 import os
+import re
 import sys
 from configparser import ConfigParser
 from functools import partial
@@ -600,38 +601,22 @@ def parse_breakpoints(lines: Iterable[str]):
             continue
         arg = arg[1:]
 
-        filename = None
-        lineno = None
-        cond = None
-        comma = arg.find(",")
+        # Commas in the path are part of the filename until we reach :lineno.
+        match = re.fullmatch(r"(.+?):\s*(\d+)\s*(?:,\s*(.*))?", arg)
+        if not match:
+            continue
 
-        if comma > 0:
-            # parse stuff after comma: "condition"
-            cond = arg[comma+1:].lstrip()
-            arg = arg[:comma].rstrip()
+        filename = lookup_module(match[1].strip())
+        if not filename:
+            continue
 
-        colon = arg.rfind(":")
-        funcname = None
-
-        if colon > 0:
-            filename = arg[:colon].strip()
-
-            f = lookup_module(filename)
-            if not f:
-                continue
-            else:
-                filename = f
-
-            arg = arg[colon+1:].lstrip()
-            try:
-                lineno = int(arg)
-            except ValueError:
-                continue
-        else:
+        try:
+            lineno = int(match[2])
+        except ValueError:
             continue
 
         if get_breakpoint_invalid_reason(filename, lineno) is None:
-            breakpoints.append((filename, lineno, False, cond, funcname))
+            breakpoints.append((filename, lineno, False, match[3], None))
 
     return breakpoints
 

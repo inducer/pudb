@@ -36,6 +36,7 @@ from urwid import RadioButton
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
     from urwid import ListBox, SimpleListWalker, Widget
 
@@ -78,3 +79,15 @@ def test_edit_config_saves_selected_shell(conf_dict: ConfDict, shell: str) -> No
     edit_config(ui, conf_dict)
 
     assert conf_dict["shell"] == shell
+
+
+def test_breakpoint_path_with_comma(tmp_path: Path) -> None:
+    from pudb.settings import parse_breakpoints
+
+    source = tmp_path / "one,two.py"
+    source.write_text("x = 1\n", encoding="utf-8")
+    condition = "x in (1, 2)"
+    assert parse_breakpoints([f"b {source}:1", f"b {source}:1, {condition}"]) == [
+        (str(source), 1, False, None, None),
+        (str(source), 1, False, condition, None),
+    ]
