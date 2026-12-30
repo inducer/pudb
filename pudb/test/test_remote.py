@@ -76,3 +76,35 @@ def test_remote_keyboard_input(monkeypatch: pytest.MonkeyPatch, reverse: bool) -
             remote.close_remote_session()
         server.close()
         client.close()
+
+
+def test_remote_output_screen_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    server, client = socket.socketpair()
+    remote = None
+    try:
+        def get_client(
+            self: RemoteDebugger, **_kwargs: object,
+        ) -> tuple[socket.socket, tuple[str, int]]:
+            self.host = "127.0.0.1"
+            self.port = 6899
+            self.ident = "pudb:6899"
+            return server, (self.host, self.port)
+
+        monkeypatch.setattr(RemoteDebugger, "get_client", get_client)
+        monkeypatch.setattr(Debugger, "_current_debugger", [])
+
+        remote = RemoteDebugger(out=io.StringIO(), reverse=True, term_size=(80, 24))
+
+        messages: list[str] = []
+        monkeypatch.setattr(remote.ui, "message", messages.append)
+
+        # This used to wait for a key press on sys.stdin, which is a socket here.
+        remote.ui.top.keypress((80, 24), "o")  # pyright: ignore[reportUnknownMemberType]
+
+        assert messages == [
+            "The output screen is not available when debugging remotely."]
+    finally:
+        if remote is not None:
+            remote.close_remote_session()
+        server.close()
+        client.close()

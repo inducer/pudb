@@ -212,6 +212,8 @@ def edit_config(ui: DebuggerUI, conf_dict: ConfDict):
     import urwid
 
     old_conf_dict = conf_dict.copy()
+    # may differ from hide_cmdline_win if the command line was opened by hotkey
+    old_cmdline_on = ui.cmdline_on
 
     def _update_theme():
         ui.setup_palette(ui.screen)
@@ -582,6 +584,7 @@ def edit_config(ui: DebuggerUI, conf_dict: ConfDict):
         conf_dict.update(old_conf_dict)
         _update_theme()
         # _update_line_numbers() is equivalent to _update_theme()
+        ui.set_cmdline_state(old_cmdline_on)
         _update_current_stack_frame()
         _update_stringifier()
 

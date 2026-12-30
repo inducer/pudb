@@ -156,6 +156,7 @@ class RemoteDebugger(Debugger):
     """
 
     me: ClassVar[str] = "pudb"
+    is_remote: ClassVar[bool] = True
 
     _sock: socket.socket | None = None
     _client: socket.socket

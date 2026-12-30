@@ -346,6 +346,7 @@ def pick_module(ui: DebuggerUI, w: urwid.Widget, _size: UrwidSize, _key: str):
 
 class Debugger(bdb.Bdb):
     _current_debugger: ClassVar[list[Debugger]] = []
+    is_remote: ClassVar[bool] = False
     ui: DebuggerUI
 
     # FIXME: Explain the distinction between these two
@@ -356,7 +357,7 @@ class Debugger(bdb.Bdb):
 
     steal_output: bool
     _continue_at_start__setting: bool
-    _tty_file: TextIO | None
+    _tty_file: TextIO | None = None
 
     curindex: int  # pyright: ignore[reportUninitializedInstanceVariable]
 
@@ -406,9 +407,8 @@ class Debugger(bdb.Bdb):
         # collector *might* call it (via __del__), so it should tolerate being called
         # twice.
 
-        if self._current_debugger:
-            assert self._current_debugger == [self]
-            self._current_debugger.pop()
+        if self in self._current_debugger:
+            self._current_debugger.remove(self)
         if self._tty_file:
             self._tty_file.close()
             self._tty_file = None
@@ -721,7 +721,9 @@ class Debugger(bdb.Bdb):
         # user_call for details).
         self._wait_for_mainpyfile = True
         self.mainpyfile = self.canonic(filename)
-        statement = f'exec(compile(open("{filename}").read(), "{filename}", "exec"))'
+        # Compile bytes, so that Python honors a coding cookie or a BOM.
+        statement = (f"exec(compile(open({filename!r}, 'rb').read(), "
+                     f"{filename!r}, 'exec'))")
 
         # Set up an interrupt handler
         from pudb import set_interrupt_handler
@@ -2256,6 +2258,11 @@ Error with jump. Note that jumping only works on the topmost stack frame.
         # {{{ top-level listeners
 
         def show_output(w, size, key):
+            if self.debugger.is_remote:
+                self.message("The output screen is not available "
+                             "when debugging remotely.")
+                return
+
             with StoppedScreen(self.screen) as s:
                 s.press_key_to_return()
 
