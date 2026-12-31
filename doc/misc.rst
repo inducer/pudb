@@ -24,9 +24,14 @@ A: Press your left arrow key.
 A: All PuDB information is stored in a location specified by the `XDG Base
 Directory Specification
 <http://standards.freedesktop.org/basedir-spec/basedir-spec-latest.html>`_.
-Usually, it is ``~/.config/pudb``.  Breakpoints are stored in a file called
-``saved-breakpoints``.  Also in this location are the shell history from the
-``!`` shell (``shell-history``) and the PuDB settings (``pudb.cfg``).
+Usually, it is ``~/.config/pudb``. Breakpoints are saved in
+``saved-breakpoints-<major>.<minor>.json``, where ``<major>.<minor>`` is the
+Python version. The JSON file contains a ``breakpoints`` list whose entries
+have ``file``, ``line``, and ``condition`` fields. Until the JSON file is
+created by a save, PuDB reads the old save file of the same name without the
+``.json`` extension, if present.
+Also in this location are the shell history from the ``!`` shell
+(``shell-history``) and the PuDB settings (``pudb.cfg``).
 
 **Q: I killed PuDB and now my terminal is broken.  How do I fix it?**
 

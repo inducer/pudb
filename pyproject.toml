@@ -33,6 +33,7 @@ classifiers = [
 dependencies = [
     "jedi>=0.18,<1",
     "packaging>=20.0",
+    "pydantic>=2.10,<3",
 
     # https://github.com/inducer/pudb/issues/710
     "pygments>=2.19",

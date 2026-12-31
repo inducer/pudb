@@ -30,7 +30,9 @@ import os
 import sys
 from configparser import ConfigParser
 from functools import partial
-from typing import TYPE_CHECKING, Literal, TypedDict, cast
+from typing import TYPE_CHECKING, ClassVar, Literal, TypedDict, cast
+
+from pydantic import BaseModel, ConfigDict, Field, OnErrorOmit
 
 from pudb.lowlevel import get_breakpoint_invalid_reason, lookup_module, settings_log
 
@@ -102,8 +104,10 @@ def get_save_config_path():
 CONF_SECTION = "pudb"
 CONF_FILE_NAME = "pudb.cfg"
 
-SAVED_BREAKPOINTS_FILE_NAME = "saved-breakpoints-%d.%d" % sys.version_info[:2]  # ruff:ignore[printf-string-formatting]
-BREAKPOINTS_FILE_NAME = "breakpoints-%d.%d" % sys.version_info[:2]  # ruff:ignore[printf-string-formatting]
+_PYTHON_VERSION = f"{sys.version_info.major}.{sys.version_info.minor}"
+_LEGACY_SAVED_BREAKPOINTS_FILE_NAME = f"saved-breakpoints-{_PYTHON_VERSION}"
+SAVED_BREAKPOINTS_FILE_NAME = f"{_LEGACY_SAVED_BREAKPOINTS_FILE_NAME}.json"
+BREAKPOINTS_FILE_NAME = f"breakpoints-{_PYTHON_VERSION}"
 
 
 _config_: list[ConfDict | None] = [None]
@@ -591,10 +595,25 @@ def edit_config(ui: DebuggerUI, conf_dict: ConfDict):
 
 # {{{ breakpoint saving
 
+_BreakpointLocation = tuple[str, int, bool, str | None, str | None]
+
+
+class _SavedBreakpoint(BaseModel):
+    model_config: ClassVar[ConfigDict] = ConfigDict(strict=True)
+
+    file: str = Field(pattern=r"^[^\x00]+$")
+    line: int = Field(ge=1)
+    condition: str | None = None
+
+
+class _SavedBreakpoints(BaseModel):
+    breakpoints: list[OnErrorOmit[_SavedBreakpoint]]
+
+
 def parse_breakpoints(lines: Iterable[str]):
     # b [ (filename:lineno | function) [, "condition"] ]
 
-    breakpoints: list[tuple[str, int, bool, str | None, str | None]] = []
+    breakpoints: list[_BreakpointLocation] = []
     for arg in lines:
         if not arg:
             continue
@@ -645,28 +664,45 @@ def get_breakpoints_file_name():
         return join(save_path, SAVED_BREAKPOINTS_FILE_NAME)
 
 
-def load_breakpoints():
-    """
-    Loads and check saved breakpoints out from files
-    Returns: list of tuples
-    """
-    from os.path import isdir, join
+def _load_json_breakpoints(path: str) -> list[_BreakpointLocation]:
+    with open(path, encoding="utf-8") as bp_file:
+        saved = _SavedBreakpoints.model_validate_json(bp_file.read())
 
-    file_names: list[str] = []
+    breakpoints: list[_BreakpointLocation] = []
+    for record in saved.breakpoints:
+        filename = lookup_module(record.file)
+        if filename and get_breakpoint_invalid_reason(filename, record.line) is None:
+            breakpoints.append((filename, record.line, False, record.condition, None))
+
+    return breakpoints
+
+
+def load_breakpoints() -> list[_BreakpointLocation]:
+    """Load and validate breakpoints from the configuration directories."""
+    from os.path import join
+
+    breakpoints: list[_BreakpointLocation] = []
     for cdir in XDG_CONFIG_DIRS:
-        if isdir(cdir):
-            file_names.extend(join(cdir, XDG_CONF_RESOURCE, name) for name in [
-                SAVED_BREAKPOINTS_FILE_NAME, BREAKPOINTS_FILE_NAME])
-
-    lines: list[str] = []
-    for fname in file_names:
+        config_dir = join(cdir, XDG_CONF_RESOURCE)
+        path = join(config_dir, SAVED_BREAKPOINTS_FILE_NAME)
+        legacy_names = [BREAKPOINTS_FILE_NAME]
         try:
-            with open(fname, encoding="utf-8") as rc_file:
-                lines.extend([line.strip() for line in rc_file])
-        except OSError:
-            pass
+            breakpoints.extend(_load_json_breakpoints(path))
+        except FileNotFoundError:
+            # Once JSON exists, don't bring back deletions from the old save file.
+            legacy_names.insert(0, _LEGACY_SAVED_BREAKPOINTS_FILE_NAME)
+        except (OSError, ValueError):
+            settings_log.exception("Failed to load breakpoints from %s", path)
 
-    return parse_breakpoints(lines)
+        for name in legacy_names:
+            try:
+                with open(join(config_dir, name), encoding="utf-8") as bp_file:
+                    breakpoints.extend(
+                        parse_breakpoints(line.strip() for line in bp_file))
+            except OSError:
+                pass
+
+    return breakpoints
 
 
 def save_breakpoints(bp_list: Sequence[Breakpoint]):
@@ -677,15 +713,13 @@ def save_breakpoints(bp_list: Sequence[Breakpoint]):
     if not save_path:
         return
 
-    with open(save_path, "w", encoding="utf-8") as histfile:
-        for bp_file, bp_line, bp_cond in {
-                    (bp.file, bp.line, bp.cond)
-                    for bp in bp_list}:
-            line = f"b {bp_file}:{bp_line}"
-            if bp_cond:
-                line += f", {bp_cond}"
-            line += "\n"
-            histfile.write(line)
+    locations = dict.fromkeys((bp.file, bp.line, bp.cond) for bp in bp_list)
+    saved = _SavedBreakpoints(breakpoints=[
+        _SavedBreakpoint(file=filename, line=lineno, condition=cond)
+        for filename, lineno, cond in locations
+    ])
+    with open(save_path, "w", encoding="utf-8") as bp_file:
+        bp_file.write(saved.model_dump_json(indent=2) + "\n")
 
 # }}}
 
