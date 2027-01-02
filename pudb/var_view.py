@@ -306,14 +306,18 @@ class VariableWidget(urwid.Widget):
         var_label = self.var_label or ""
         value_str = self.value_str or ""
         alltext = var_label + ": " + value_str
-        # The first line is not indented
-        firstline = self.prefix + alltext[:maxcol]
-        if not alltext[maxcol:]:
-            return [firstline]
-        fulllines, rest = divmod(text_width(alltext) - maxcol, maxcol - 2)
-        restlines = [alltext[(maxcol - 2)*i + maxcol:(maxcol - 2)*i + 2*maxcol - 2]
-            for i in range(fulllines + bool(rest))]
-        return [firstline] + [self.prefix + "  " + i for i in restlines]
+        # Split by display width, not character count: wide characters take
+        # two columns and control characters such as newlines take none.
+        lines: list[str] = []
+        start = 0
+        width = maxcol  # The first line is not indented
+        while start < len(alltext):
+            end = urwid.calc_text_pos(alltext, start, len(alltext), width)[0]
+            end = max(end, start + 1)
+            lines.append(alltext[start:end])
+            start = end
+            width = maxcol - 2
+        return [self.prefix + lines[0]] + [self.prefix + "  " + i for i in lines[1:]]
 
     def rows(self, size: tuple[int], focus: bool = False) -> int:
         """
@@ -369,10 +373,12 @@ class VariableWidget(urwid.Widget):
             attr_ = [(apfx+"label", labellen), (apfx+"value", totallen - labellen)]
             from urwid.util import rle_subseg
 
-            fullcols, rem = divmod(totallen, maxcol)
-
-            attr = [rle_subseg(attr_, i*maxcol, (i + 1)*maxcol)
-                for i in range(fullcols + bool(rem))]
+            attr: list[list[tuple[str, int]]] = []
+            pos = 0
+            for line in text:
+                line_width = text_width(line)
+                attr.append(rle_subseg(attr_, pos, pos + line_width))
+                pos += line_width
 
             return make_canvas(text, attr, maxcol, apfx+"value")
 

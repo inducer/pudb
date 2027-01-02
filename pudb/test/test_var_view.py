@@ -12,6 +12,7 @@ from pudb.var_view import (
     PudbMapping,
     PudbSequence,
     ValueWalker,
+    VariableWidget,
     get_stringifier,
     ui_log,
 )
@@ -51,6 +52,21 @@ def test_get_stringifier():
 
             s = strifier(value)
             assert isinstance(s, str)
+
+
+def test_wrapped_variable_widget_wraps_by_display_width():
+    # https://github.com/inducer/pudb/issues/652
+    iinfo = InspectInfo()
+    iinfo.wrap = True
+    maxcol = 40
+
+    for value in ["x\n" * 100, "中" * 50]:
+        widget = VariableWidget(None, "v", value, "v", iinfo=iinfo)
+        canvas = widget.render((maxcol,))
+        assert canvas.rows() == widget.rows((maxcol,))
+
+        lines = [line.decode("utf-8").rstrip(" ") for line in canvas.text]
+        assert lines[0] + "".join(line[2:] for line in lines[1:]) == "v: " + value
 
 
 class FrameVarInfoForTesting(FrameVarInfo):
